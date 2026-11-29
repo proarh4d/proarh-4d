@@ -1,0 +1,132 @@
+import { cp, mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const source = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const output = join(source, 'dist')
+const origin = 'https://proarh4d.com'
+const shopName = 'Proarh.4d Shop'
+const defaultImage = '/assets/proarh4d.ro-512x512.png'
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+const publicFiles = ['.nojekyll', 'CNAME', 'index.html', 'product.html', '404.html', 'terms.html', 'privacy.html', 'robots.txt']
+
+function escapeMarkup(value) {
+  const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+  return String(value).replace(/[&<>"']/g, character => entities[character])
+}
+
+function summary(value) {
+  return String(value || '').replace(/\s+/g, ' ').trim()
+}
+
+function productImage(product) {
+  const candidates = [product.imagine_url, ...(Array.isArray(product.imagini) ? product.imagini : [])]
+  for (const candidate of candidates.filter(Boolean)) {
+    try {
+      const url = new URL(candidate, origin)
+      if (url.protocol === 'https:' && !url.username && !url.password) return url.href
+    } catch {
+      // Other catalog images may still be usable.
+    }
+  }
+  return new URL(defaultImage, origin).href
+}
+
+function productPage(template, product) {
+  const name = summary(String(product.nume || '').split(' / ')[0]) || 'Revit product'
+  const description = summary(product.descriere_scurta) || summary(product.descriere) || name + ' from ' + shopName + '.'
+  const page = origin + '/products/' + product.id + '.html'
+  const title = escapeMarkup(name + ' | ' + shopName)
+  const snippet = escapeMarkup(description.length > 220 ? description.slice(0, 219).trimEnd() + '…' : description)
+  const image = escapeMarkup(productImage(product))
+
+  return template
+    .replace(/^  <meta (?:name="(?:description|robots)"|property="og:[^"]+")[^\n]*\n/gm, '')
+    .replace(/  <title>[^<]+<\/title>/, () => [
+      '  <title>' + title + '</title>',
+      '  <meta name="description" content="' + snippet + '">',
+      '  <link rel="canonical" href="' + page + '">',
+      '  <meta property="og:type" content="website">',
+      '  <meta property="og:site_name" content="' + shopName + '">',
+      '  <meta property="og:title" content="' + title + '">',
+      '  <meta property="og:description" content="' + snippet + '">',
+      '  <meta property="og:image" content="' + image + '">',
+      '  <meta property="og:image:alt" content="' + escapeMarkup(name) + '">',
+      '  <meta property="og:url" content="' + page + '">',
+      '  <meta name="twitter:card" content="summary_large_image">',
+      '  <meta name="twitter:title" content="' + title + '">',
+      '  <meta name="twitter:description" content="' + snippet + '">',
+      '  <meta name="twitter:image" content="' + image + '">',
+    ].join('\n'))
+    .replace('id="product"', 'id="product" data-product-id="' + product.id + '"')
+}
+
+async function loadCatalog(snapshot) {
+  if (snapshot) return JSON.parse(await readFile(resolve(snapshot), 'utf8'))
+
+  const configScript = await readFile(join(source, 'assets/config.js'), 'utf8')
+  const config = JSON.parse(configScript.slice(configScript.indexOf('{'), configScript.lastIndexOf('}') + 1))
+  const products = []
+  for (let offset = 0; ; offset += 100) {
+    const endpoint = new URL('/rest/v1/products', config.supabaseUrl)
+    endpoint.search = new URLSearchParams({
+      activ: 'eq.true',
+      select: 'id,nume,descriere_scurta,descriere,imagine_url,imagini',
+      order: 'id.asc',
+      limit: '100',
+      offset: String(offset),
+    })
+    const response = await fetch(endpoint, {
+      headers: { apikey: config.supabaseKey, Authorization: 'Bearer ' + config.supabaseKey },
+      signal: AbortSignal.timeout(20_000),
+    })
+    if (!response.ok) throw new Error('The public catalog returned HTTP ' + response.status)
+    const rows = await response.json()
+    if (!Array.isArray(rows)) throw new Error('The public catalog returned an unexpected response')
+    products.push(...rows)
+    if (rows.length < 100) return products
+  }
+}
+
+const rows = await loadCatalog(process.argv[2])
+if (!Array.isArray(rows)) throw new Error('Expected a product array')
+const products = rows.map(product => {
+  if (typeof product?.id !== 'string' || !uuid.test(product.id)) throw new Error('The catalog contains an invalid product ID')
+  return { ...product, id: product.id.toLowerCase() }
+}).sort((a, b) => a.id.localeCompare(b.id))
+const ids = new Set(products.map(product => product.id))
+if (ids.size !== products.length) throw new Error('The catalog contains duplicate product IDs')
+
+const template = await readFile(join(source, 'product.html'), 'utf8')
+const pages = products.map(product => ({
+  name: product.id + '.html',
+  html: productPage(template, product),
+}))
+const productDirectory = join(output, 'products')
+await mkdir(productDirectory, { recursive: true })
+await cp(join(source, 'assets'), join(output, 'assets'), { recursive: true })
+for (const file of publicFiles) {
+  await cp(join(source, file), join(output, file))
+}
+
+for (const name of await readdir(productDirectory)) {
+  if (name.endsWith('.html') && uuid.test(name.slice(0, -5)) && !ids.has(name.slice(0, -5))) {
+    await unlink(join(productDirectory, name))
+  }
+}
+for (const page of pages) {
+  await writeFile(join(productDirectory, page.name), page.html)
+}
+
+await writeFile(join(output, 'assets/product-pages.js'), 'window.SHOP_PRODUCT_PAGES = ' + JSON.stringify([...ids]) + '\n')
+const urls = ['/', '/terms.html', '/privacy.html', ...pages.map(page => '/products/' + page.name)]
+const sitemap = [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ...urls.map(path => '  <url><loc>' + origin + escapeMarkup(path) + '</loc></url>'),
+  '</urlset>',
+  '',
+].join('\n')
+await writeFile(join(output, 'sitemap.xml'), sitemap)
+console.log('Built ' + products.length + ' product pages and ' + urls.length + ' sitemap entries in dist/')
+
