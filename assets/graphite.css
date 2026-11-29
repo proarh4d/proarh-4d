@@ -296,10 +296,19 @@ a.card:hover .thumb.duo img,
 /* A fixed photo track lets portrait and landscape images fit inside the same frame. */
 .card .thumb, .stage { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .card .thumb img, .stage img { min-width: 0; min-height: 0; }
-.card .thumb { padding: 9px; border-bottom-color: var(--model-frame); }
+.card .thumb,
+.card:hover .thumb {
+  padding: 9px;
+  border-radius: var(--radius);
+}
+.card .thumb,
+.card:hover .thumb,
+.stage,
+.promo-imgs a {
+  border: 4px solid var(--accent);
+}
 .card .thumb img,
 .promo-imgs img { object-fit: contain; }
-.stage { border-color: var(--model-frame); }
 .strip button { border-color: var(--model-frame); }
 .strip button[aria-current="true"], .strip button:hover { border-color: var(--accent); }
 .card-foot .more { color: var(--accent-hi); }
