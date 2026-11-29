@@ -262,18 +262,16 @@ footer h3 { text-transform: uppercase; letter-spacing: 0.13em; }
   footer .wrap { gap: 25px; }
 }
 
-/* Product presentation: the live images share an orange and graphite palette. */
+/* Orange and graphite palette for homepage product imagery. */
 :root {
   --model-stage: radial-gradient(ellipse at 59% 41%, #465763 0%, #283642 48%, #17212b 100%);
   --model-frame: #43525e;
 }
 .product-color-filter { position: absolute; width: 0; height: 0; overflow: hidden; }
-.hero-art img,
-.card .thumb img,
-a.card:hover .thumb.duo img,
-.stage img,
-.strip button img,
-.promo-imgs img {
+.graphite-home .hero-art img,
+.graphite-home .card .thumb img,
+.graphite-home a.card:hover .thumb.duo img,
+.graphite-home .promo-imgs img {
   filter: url("#product-graphite");
   mix-blend-mode: normal;
 }
