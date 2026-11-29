@@ -6,6 +6,7 @@
   'use strict'
 
   var CFG = window.SHOP_CONFIG
+  var publishedProducts = new Set(window.SHOP_PRODUCT_PAGES || [])
   // Doar coloanele necesare afișării — niciodată linkul fișierului.
   var COLUMNS = 'id,nume,descriere,descriere_scurta,pret,pret_vechi,categorie,tags,imagine_url,imagini,featured,created_at'
 
@@ -43,7 +44,10 @@
   }
 
   function buyUrl(p) { return CFG.mainSite + '/shop/' + encodeURIComponent(p.id) }
-  function productUrl(p) { return 'product.html?id=' + encodeURIComponent(p.id) }
+  function productUrl(p) {
+    var id = encodeURIComponent(p.id)
+    return publishedProducts.has(p.id) ? '/products/' + id + '.html' : '/product.html?id=' + id
+  }
   function category(p) { return p.categorie || 'Digital' }
 
   // Numele din catalog are forma „Titlu / Revit Family (.rfa)”: pe carduri se arată doar titlul.
@@ -337,8 +341,14 @@
   }
 
   function initProduct(root) {
-    var id = new URLSearchParams(location.search).get('id') || ''
-    if (!/^[0-9a-f-]{20,}$/i.test(id)) return showState(root, 'Product not found', 'The link may be incomplete.', true)
+    var id = root.dataset.productId || (new URLSearchParams(location.search).get('id') || '').toLowerCase()
+    if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+      return showState(root, 'Product not found', 'The link may be incomplete.', true)
+    }
+    if (!root.dataset.productId && publishedProducts.has(id)) {
+      location.replace(productUrl({ id: id }))
+      return
+    }
 
     api('id=eq.' + encodeURIComponent(id) + '&activ=eq.true&select=' + COLUMNS + '&limit=1')
       .then(function (rows) {
@@ -383,7 +393,32 @@
       .catch(function () { showError(root) })
   }
 
+  function initMenu() {
+    var button = document.querySelector('.menu-toggle')
+    var nav = document.getElementById('mainnav')
+    if (!button || !nav) return
+
+    function close() { button.setAttribute('aria-expanded', 'false') }
+    button.hidden = false
+    button.addEventListener('click', function () {
+      button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'))
+    })
+    nav.addEventListener('click', function (event) {
+      if (event.target.closest('a') && button.offsetWidth) {
+        close()
+        button.focus({ preventScroll: true })
+      }
+    })
+    button.closest('header').addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && button.getAttribute('aria-expanded') === 'true' && button.offsetWidth) {
+        close()
+        button.focus()
+      }
+    })
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    initMenu()
     var year = document.getElementById('year')
     if (year) year.textContent = new Date().getFullYear()
     var catalog = document.getElementById('catalog')

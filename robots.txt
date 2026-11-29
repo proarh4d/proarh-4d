@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://proarh4d.com/sitemap.xml
