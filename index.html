@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Proarh.4d Shop | Revit families and projects</title>
   <meta name="description" content="Revit families and complete architectural projects from Proiectearh 4D. Browse the catalog and download after checkout.">
-  <meta name="theme-color" content="#151515">
+  <meta name="theme-color" content="#111820">
   <link rel="icon" href="assets/favicon.ico" sizes="any">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/proarh4d.ro-512x512.png">
@@ -18,14 +18,30 @@
   <meta property="og:image" content="https://proarh4d.com/assets/proarh4d.ro-512x512.png">
   <link rel="preload" href="assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/shop.css">
+  <link rel="stylesheet" href="assets/graphite.css">
 </head>
-<body>
-  <div class="topbar">
-    <div class="wrap">
-      <span>Instant download after checkout &middot; Native Revit files</span>
-      <a href="mailto:contact@proarh4d.com">contact@proarh4d.com</a>
-    </div>
-  </div>
+<body class="graphite-home">
+  <svg class="product-color-filter" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="product-graphite" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+        <feColorMatrix type="saturate" values="0" result="luminance"/>
+        <feComponentTransfer in="luminance" result="palette">
+          <feFuncR type="table" tableValues="0.055 0.071 0.105 0.157 0.205 0.34 0.65 0.92 1 1 1"/>
+          <feFuncG type="table" tableValues="0.073 0.10 0.135 0.188 0.237 0.287 0.352 0.46 0.58 0.72 0.86"/>
+          <feFuncB type="table" tableValues="0.10 0.126 0.164 0.22 0.275 0.27 0.214 0.15 0.27 0.45 0.66"/>
+        </feComponentTransfer>
+        <feColorMatrix in="luminance" type="matrix" values="
+          0 0 0 0 0
+          0 0 0 0 0
+          0 0 0 0 0
+         -1 0 0 0 1" result="inverse-light"/>
+        <feComponentTransfer in="inverse-light" result="background-mask">
+          <feFuncA type="table" tableValues="0 0.42 0.98 1 1 1 1 1 1 1 1"/>
+        </feComponentTransfer>
+        <feComposite in="palette" in2="background-mask" operator="in"/>
+      </filter>
+    </defs>
+  </svg>
   <header class="top">
     <div class="wrap">
       <a class="brand" href="./">
@@ -45,34 +61,46 @@
   </header>
 
   <main>
-    <section class="hero" id="hero" aria-live="polite">
-      <div class="wrap"><div class="state"><div class="spinner"></div>Loading...</div></div>
-    </section>
-
-    <section class="strip4" id="how" aria-label="How it works">
-      <div class="wrap">
-        <div><h3>Native Revit files</h3><p>Families (.rfa) and complete projects (.rvt), modelled in Revit and ready to open.</p></div>
-        <div><h3>Choose a product</h3><p>Open a product to see its images, what the file contains and the Revit version.</p></div>
-        <div><h3>Continue on proarh4d.ro</h3><p>Sign in to your account there. Paid products are paid by card through a secure checkout.</p></div>
-        <div><h3>Download the files</h3><p>The files are available in your account right after the order is confirmed.</p></div>
+    <section class="hero" id="hero" aria-labelledby="hero-title">
+      <div class="hero-art" aria-hidden="true">
+        <img id="hero-image" alt="" fetchpriority="high" hidden>
+      </div>
+      <div class="wrap hero-layout">
+        <div class="hero-copy">
+          <p class="hero-kicker">Revit families &amp; projects</p>
+          <h1 id="hero-title">Build in<br>Revit<span>.</span></h1>
+          <p class="hero-intro">Native Revit files for architecture and BIM. Browse complete projects and editable families.</p>
+          <div class="hero-actions">
+            <a class="btn" href="#catalog-section">Browse catalog <span aria-hidden="true">↘</span></a>
+            <a class="hero-free" href="index.html?filter=free#catalog-section">Free downloads <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <div id="hero-feature" class="hero-feature" hidden>
+          <div class="feature-content" aria-live="polite">
+            <p class="feature-label" id="feature-type"></p>
+            <h2 id="feature-name"></h2>
+            <a class="feature-link" id="feature-link">View model <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="feature-controls" id="feature-controls" aria-label="Featured models">
+            <button type="button" id="feature-prev" aria-label="Previous featured model">←</button>
+            <span id="feature-count"></span>
+            <button type="button" id="feature-next" aria-label="Next featured model">→</button>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="band" id="categories">
-      <div class="wrap">
-        <div class="sec-head"><h2>Shop by category</h2></div>
-        <div class="tiles" id="tiles"></div>
-      </div>
-    </section>
-
-    <section class="band" id="catalog-section">
+    <section class="band catalog-band" id="catalog-section">
       <div class="wrap">
         <div class="sec-head">
           <h2 id="catalog-title">Catalog</h2>
           <div class="search">
-            <input id="search" type="search" placeholder="Search catalog..." aria-label="Search catalog" autocomplete="off">
+            <input id="search" type="search" placeholder="Search models..." aria-label="Search catalog" autocomplete="off">
             <button id="clear" type="button" hidden>Clear</button>
           </div>
+        </div>
+        <div class="catalog-filters" id="categories" aria-label="Filter by category">
+          <div class="tiles" id="tiles"></div>
         </div>
         <div id="catalog" aria-live="polite"><div class="state"><div class="spinner"></div>Loading catalog...</div></div>
       </div>
@@ -82,13 +110,21 @@
       <div class="wrap">
         <div class="promo">
           <div>
-            <span class="eyebrow">Free downloads</span>
             <h2 id="free-title">Free Revit files</h2>
             <p>Open them in Revit, study how they are built and use them in your own projects.</p>
             <a class="btn" href="index.html?filter=free#catalog-section" id="free-link">See free products &rarr;</a>
           </div>
           <div class="promo-imgs" id="free-imgs"></div>
         </div>
+      </div>
+    </section>
+
+    <section class="strip4" id="how" aria-label="How it works">
+      <div class="wrap">
+        <div><h3>Native Revit files</h3><p>Families (.rfa) and complete projects (.rvt), modelled in Revit and ready to open.</p></div>
+        <div><h3>Choose a product</h3><p>Open a product to see its images, what the file contains and the Revit version.</p></div>
+        <div><h3>Continue on proarh4d.ro</h3><p>Sign in to your account there. Paid products are paid by card through a secure checkout.</p></div>
+        <div><h3>Download the files</h3><p>The files are available in your account right after the order is confirmed.</p></div>
       </div>
     </section>
 

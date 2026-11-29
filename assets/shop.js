@@ -161,20 +161,12 @@
         if (products.some(FILTERS[k].test)) keys.push(k)
       })
       if (!spec(filter).test || keys.indexOf(filter) === -1) filter = ''
-      var used = {} // fiecare categorie cu altă imagine, cât se poate
       tiles.replaceChildren.apply(tiles, keys.map(function (k) {
         var s = spec(k)
-        var items = products.filter(s.test)
-        var withImg = items.filter(function (p) { return p.imagine_url })
-        var first = withImg.filter(function (p) { return !used[p.imagine_url] })[0] || withImg[0]
-        if (first && k) used[first.imagine_url] = true
-        var pic = first && k
-          ? el('div', { class: 'pic duo' }, [el('img', { src: first.imagine_url, alt: '', loading: 'lazy' })])
-          : el('div', { class: 'pic empty', text: String(items.length) })
+        var count = products.filter(s.test).length
         var b = el('button', { class: 'tile', type: 'button', 'aria-pressed': String(k === filter) }, [
-          pic,
           el('span', { text: s.label }),
-          el('small', { text: items.length + (items.length === 1 ? ' product' : ' products') }),
+          el('small', { text: String(count) }),
         ])
         b.addEventListener('click', function () {
           filter = k
@@ -186,60 +178,37 @@
       }))
     }
 
-    // Produsul vedetă: produsele marcate „featured”, cele cu mai multe imagini întâi; se schimbă din puncte.
     function renderHero() {
-      var hero = document.getElementById('hero')
       var picks = products.filter(function (p) { return p.featured && p.imagine_url })
       if (!picks.length) picks = products.filter(function (p) { return p.imagine_url })
       picks = picks.slice().sort(function (a, b) { return images(b).length - images(a).length }).slice(0, 4)
-      if (!picks.length) { hero.hidden = true; return }
-      var current = 0
-      var timer = null
-      var wrap = el('div', { class: 'wrap' })
-      hero.replaceChildren(wrap)
+      if (!picks.length) return
 
-      function show(i) {
-        current = i
-        var p = picks[i]
-        var dots = el('div', { class: 'dots' }, picks.length > 1 ? picks.map(function (x, j) {
-          var d = el('button', { type: 'button', 'aria-label': 'Show ' + shortName(x), 'aria-current': String(j === i) })
-          d.addEventListener('click', function () { stop(); show(j) })
-          return d
-        }) : [])
-        var specs = el('dl', { class: 'specs' }, [
-          kindLabel(kind(p)) ? el('div', {}, [el('dt', { text: 'File type' }), el('dd', { text: kindLabel(kind(p)) })]) : null,
-          revitVersion(p) ? el('div', {}, [el('dt', { text: 'Revit' }), el('dd', { text: revitVersion(p) })]) : null,
-          el('div', {}, [el('dt', { text: 'Images' }), el('dd', { text: String(images(p).length) })]),
-        ])
-        wrap.replaceChildren(
-          el('div', { class: 'hero-grid' }, [
-            el('div', { class: 'hero-text' }, [
-              el('span', { class: 'eyebrow', text: 'Featured · ' + category(p) }),
-              el('h1', { text: shortName(p) }),
-              priceNode(p),
-              el('span', { class: 'label', text: 'Description' }),
-              el('p', { class: 'lead', text: p.descriere_scurta || '' }),
-              dots,
-            ]),
-            el('a', { class: 'hero-media duo', href: productUrl(p), 'aria-label': p.nume }, [
-              el('img', { src: p.imagine_url, alt: p.nume }),
-            ]),
-            el('div', { class: 'hero-side' }, [
-              specs,
-              el('a', { class: 'btn ghost', href: '#catalog-section', text: 'All products' }),
-              el('a', { class: 'btn', href: productUrl(p), text: 'View product' }),
-            ]),
-          ])
-        )
+      var feature = document.getElementById('hero-feature')
+      var image = document.getElementById('hero-image')
+      var type = document.getElementById('feature-type')
+      var name = document.getElementById('feature-name')
+      var link = document.getElementById('feature-link')
+      var count = document.getElementById('feature-count')
+      var current = 0
+
+      function show(index) {
+        current = (index + picks.length) % picks.length
+        var product = picks[current]
+        var version = revitVersion(product)
+        type.textContent = 'Featured model' + (version ? ' / Revit ' + version : '')
+        name.textContent = shortName(product)
+        link.href = productUrl(product)
+        image.src = product.imagine_url
+        count.textContent = (current + 1) + ' / ' + picks.length
       }
-      function stop() { if (timer) { clearInterval(timer); timer = null } }
+
+      document.getElementById('feature-controls').hidden = picks.length < 2
+      document.getElementById('feature-prev').addEventListener('click', function () { show(current - 1) })
+      document.getElementById('feature-next').addEventListener('click', function () { show(current + 1) })
       show(0)
-      var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      if (picks.length > 1 && !calm) {
-        timer = setInterval(function () { show((current + 1) % picks.length) }, 7000)
-        hero.addEventListener('pointerenter', stop)
-        hero.addEventListener('focusin', stop)
-      }
+      image.hidden = false
+      feature.hidden = false
     }
 
     function renderFree() {
@@ -266,7 +235,7 @@
 
     api('activ=eq.true&select=' + COLUMNS + '&order=featured.desc,created_at.desc')
       .then(function (rows) { products = rows; renderHero(); renderTiles(); renderFree(); render() })
-      .catch(function () { document.getElementById('hero').hidden = true; showError(root) })
+      .catch(function () { showError(root) })
   }
 
   /* ── Fișa de produs ─────────────────────────────────── */
