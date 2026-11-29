@@ -4,9 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '7,17,27,37,47,57 * * * *'
-  repository_dispatch:
-    types: [supabase-catalog-changed]
+    - cron: '8-58/10 * * * *'
   workflow_dispatch:
 
 permissions:
