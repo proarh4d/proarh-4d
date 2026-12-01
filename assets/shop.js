@@ -112,6 +112,53 @@
     ])
   }
 
+  function editorialCard(p) {
+    var photos = Array.from(new Set([p.imagine_url].concat(images(p)).filter(Boolean)))
+    var main = photos[0]
+    var details = main ? [photos[1], photos[2]].map(function (src, index) {
+      return el('span', { class: 'label-detail' + (src ? '' : ' label-crop-' + (index + 1)) }, [
+        el('img', { src: src || main, alt: '', loading: 'lazy' }),
+      ])
+    }) : []
+    var summary = [p.descriere_scurta, p.descriere].map(function (text) {
+      return String(text || '').replace(/\s+/g, ' ').trim()
+    }).find(Boolean)
+    if (summary && summary.length > 200) summary = summary.slice(0, 199).replace(/\s+\S*$/, '') + '…'
+    var version = revitVersion(p)
+    var format = { project: 'RVT', family: 'RFA' }[kind(p)]
+    var edition = [version ? 'Revit ' + version : '', format].filter(Boolean).join(' / ')
+    var off = discount(p)
+    var descriptionId = 'catalog-description-' + p.id
+    var attrs = { class: 'editorial-label', href: productUrl(p), 'aria-label': p.nume }
+    if (summary) attrs['aria-describedby'] = descriptionId
+
+    return el('a', attrs, [
+      el('div', { class: 'label-heading' }, [
+        el('div', { class: 'label-meta' }, [
+          el('span', { text: category(p) }),
+          edition ? el('span', { text: edition }) : null,
+        ]),
+        el('h3', { text: shortName(p) }),
+      ]),
+      el('div', { class: 'label-collage' }, [
+        el('div', { class: 'label-photo' }, [
+          main ? el('img', { src: main, alt: '', loading: 'lazy' }) : el('span', { text: 'No image available' }),
+        ]),
+        el('div', { class: 'label-sidebar' }, [
+          summary ? el('p', { class: 'label-description', id: descriptionId, text: summary }) : null,
+          details.length ? el('div', { class: 'label-details', 'aria-hidden': 'true' }, details) : null,
+        ]),
+      ]),
+      el('div', { class: 'label-footer' }, [
+        el('div', { class: 'label-pricing' }, [
+          priceNode(p),
+          off ? el('span', { class: 'label-deal', text: '-' + off + '%' }) : null,
+        ]),
+        el('span', { class: 'label-link', text: 'View model ↗' }),
+      ]),
+    ])
+  }
+
   /* ── Prima pagină ───────────────────────────────────── */
   function initHome(root) {
     var input = document.getElementById('search')
@@ -148,7 +195,7 @@
       })
       if (!products.length) return showState(root, 'No products available at the moment.')
       if (!list.length) return showState(root, 'No results found', 'Nothing matches your search. Try another word or category.', true)
-      root.replaceChildren(el('div', { class: 'grid' }, list.map(card)))
+      root.replaceChildren(el('div', { class: 'editorial-grid' }, list.map(editorialCard)))
     }
 
     function renderTiles() {
@@ -218,7 +265,10 @@
       document.getElementById('free-title').textContent = free.length + ' free Revit ' + (free.length === 1 ? 'file' : 'files')
       var box = document.getElementById('free-imgs')
       box.replaceChildren.apply(box, free.filter(function (p) { return p.imagine_url }).slice(0, 3).map(function (p) {
-        return el('a', { href: productUrl(p), 'aria-label': p.nume }, [el('img', { src: p.imagine_url, alt: '', loading: 'lazy' })])
+        return el('a', { class: 'free-model', href: productUrl(p), 'aria-label': p.nume }, [
+          el('span', { class: 'free-model-photo' }, [el('img', { src: p.imagine_url, alt: '', loading: 'lazy' })]),
+          el('span', { class: 'free-model-name', text: shortName(p) }),
+        ])
       }))
       document.getElementById('free-link').addEventListener('click', function (e) {
         e.preventDefault()
