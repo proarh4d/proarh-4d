@@ -120,51 +120,24 @@
     ])
   }
 
-  // Focus on one piece of equipment in each multi-model Revit overview.
-  var coverCrops = {
-    '135deace-2d0c-4b92-86f0-fe65919b78e8': [52, 45, 4.7],
-    '8a4c0f8d-1f17-486b-9621-66c644c42473': [18, 43, 4.3],
-    '2b36a0ab-74fb-4def-a90a-3ef30dc2685d': [61, 64, 3.2],
-    'a32138d6-4799-4ced-a9ca-9a77f01975b2': [38, 43, 5.6],
-  }
-
-  // These crops were composed against the original Revit overview images.
-  var overviewFiles = {
-    '135deace-2d0c-4b92-86f0-fe65919b78e8': '1796289236497_VP_Robinia_Ansambluri_Pirati.png',
-    '8a4c0f8d-1f17-486b-9621-66c644c42473': '1796289267161_VP_Robinia_Leagane_Cadru_A.png',
-    '2b36a0ab-74fb-4def-a90a-3ef30dc2685d': '1796287992225_VP_Robinia_Ansambluri_Catarare_Mari.png',
-    'a32138d6-4799-4ced-a9ca-9a77f01975b2': '1796287966806_VP_Robinia_Banci.png',
-  }
-
   function coverFrame(p, className) {
-    var src = overviewFiles[p.id]
-      ? CFG.supabaseUrl + '/storage/v1/object/public/products/products/' + overviewFiles[p.id]
-      : cover(p)
+    var src = cover(p)
     var frame = el('div', { class: className })
     if (!src) {
       frame.appendChild(el('span', { text: 'No image available' }))
       return frame
     }
+
     var cardView = className === 'label-photo'
-    var crop = coverCrops[p.id]
-    var attrs = { src: shopImage(src, crop ? 1920 : cardView ? 640 : 1200), alt: cardView ? '' : p.nume }
-    if (cardView) attrs.loading = 'lazy'
-    if (cardView && !crop) {
+    var attrs = { src: shopImage(src, cardView ? 640 : 1200), alt: cardView ? '' : p.nume }
+    if (cardView) {
+      attrs.loading = 'lazy'
       attrs.srcset = shopImage(src, 640) + ' 640w, ' + shopImage(src, 1080) + ' 1080w'
       attrs.sizes = '(max-width: 790px) 94vw, 46vw'
+      // The Robinia close-ups are already framed at 4:3 in the shop gallery.
+      if (src.includes('_Detaliu_01_VP_Robinia_')) frame.style.aspectRatio = '4 / 3'
     }
-    var photo = el('img', attrs)
-    if (crop) {
-      var x = crop[0], y = crop[1], zoom = crop[2]
-      frame.style.overflow = 'hidden'
-      Object.assign(photo.style, {
-        position: 'absolute', maxWidth: 'none', maxHeight: 'none',
-        width: zoom * 100 + '%', height: zoom * 100 + '%',
-        left: (50 - x * zoom) + '%', top: (50 - y * zoom) + '%',
-        objectFit: 'cover', objectPosition: x + '% ' + y + '%',
-      })
-    }
-    frame.appendChild(photo)
+    frame.appendChild(el('img', attrs))
     return frame
   }
 
