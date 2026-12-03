@@ -72,6 +72,7 @@
   height: 100%;
   object-fit: contain;
 }
+#catalog .label-photo img { filter: grayscale(1); }
 .label-photo span { padding: 8px; text-align: center; }
 .label-sidebar {
   grid-area: sidebar;

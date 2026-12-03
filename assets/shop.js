@@ -1,12 +1,13 @@
 /* Proarh.4d — magazin (proarh4d.com)
  * Citește produsele active din catalogul comun cu proarh4d.ro și le afișează.
- * Cumpărarea / descărcarea se face pe proarh4d.ro, unde există cont și plată.
+ * Produsele adăugate numai pe proarh4d.com se descarcă direct de pe acest site.
  */
 (function () {
   'use strict'
 
   var CFG = window.SHOP_CONFIG
   var publishedProducts = new Set(window.SHOP_PRODUCT_PAGES || [])
+  var directProducts = window.SHOP_DIRECT_PRODUCTS || []
   // Doar coloanele necesare afișării — niciodată linkul fișierului.
   var COLUMNS = 'id,nume,descriere,descriere_scurta,pret,pret_vechi,categorie,tags,imagine_url,imagini,featured,created_at'
 
@@ -28,6 +29,16 @@
       if (!res.ok) throw new Error('HTTP ' + res.status)
       return res.json()
     })
+  }
+
+  function loadProducts() {
+    return api('activ=eq.true&select=' + COLUMNS + '&order=featured.desc,created_at.desc')
+      .then(function (rows) {
+        return rows.concat(directProducts).sort(function (a, b) {
+          return Number(Boolean(b.featured)) - Number(Boolean(a.featured)) ||
+            String(b.created_at || '').localeCompare(String(a.created_at || ''))
+        })
+      })
   }
 
   function isFree(p) { return !(Number(p.pret) > 0) }
@@ -298,7 +309,7 @@
     input.addEventListener('input', render)
     clear.addEventListener('click', function () { input.value = ''; input.focus(); render() })
 
-    api('activ=eq.true&select=' + COLUMNS + '&order=featured.desc,created_at.desc')
+    loadProducts()
       .then(function (rows) { products = rows; renderHero(); renderTiles(); renderFree(); render() })
       .catch(function () { showError(root) })
   }
@@ -341,7 +352,7 @@
     row('File type', kindLabel(kind(p)))
     row('Revit version', revitVersion(p) ? 'Revit ' + revitVersion(p) : '')
     row('Category', category(p))
-    row('Delivery', 'Download from your proarh4d.ro account, right after the order is confirmed')
+    row('Delivery', p.download_url ? 'Free ZIP download from this page' : 'Download from your proarh4d.ro account, right after the order is confirmed')
     row('Licence', 'Non-exclusive: personal or commercial use in your own projects; the files may not be redistributed')
     return el('section', { class: 'panel' }, [el('h2', { text: 'At a glance' }), el('dl', {}, rows)])
   }
@@ -356,9 +367,11 @@
       return
     }
 
-    api('id=eq.' + encodeURIComponent(id) + '&activ=eq.true&select=' + COLUMNS + '&limit=1')
-      .then(function (rows) {
-        var p = rows[0]
+    var directProduct = directProducts.find(function (p) { return p.id === id })
+    var product = directProduct ? Promise.resolve(directProduct) :
+      api('id=eq.' + encodeURIComponent(id) + '&activ=eq.true&select=' + COLUMNS + '&limit=1')
+        .then(function (rows) { return rows[0] })
+    product.then(function (p) {
         if (!p) return showState(root, 'Product not found', 'It may have been removed from the catalog.', true)
         document.title = shortName(p) + ' | Proarh.4d Shop'
 
@@ -376,8 +389,10 @@
               el('div', { class: 'buy' }, [
                 priceNode(p),
                 off ? el('span', { class: 'save', text: 'You save ' + off + '%' }) : null,
-                el('a', { class: 'btn', href: buyUrl(p), text: free ? 'Download free on proarh4d.ro' : 'Buy on proarh4d.ro' }),
-                el('small', { text: 'You will continue on proarh4d.ro, where you sign in' + (free ? '' : ', pay securely') + ' and download the files from your account.' }),
+                p.download_url ? el('a', { class: 'btn', href: p.download_url, download: '', text: 'Download free ZIP' }) :
+                  el('a', { class: 'btn', href: buyUrl(p), text: free ? 'Download free on proarh4d.ro' : 'Buy on proarh4d.ro' }),
+                el('small', { text: p.download_url ? 'Includes the native Revit 2027 family (.rfa).' :
+                  'You will continue on proarh4d.ro, where you sign in' + (free ? '' : ', pay securely') + ' and download the files from your account.' }),
               ]),
               contents(p),
               describe(p.descriere),
@@ -387,7 +402,7 @@
         )
 
         // alte produse: aceeași categorie întâi
-        return api('activ=eq.true&select=' + COLUMNS + '&order=featured.desc,created_at.desc').then(function (all) {
+        return loadProducts().then(function (all) {
           var others = all.filter(function (x) { return x.id !== p.id })
           others.sort(function (a, b) { return (category(b) === category(p)) - (category(a) === category(p)) })
           var grid = document.getElementById('related-grid')

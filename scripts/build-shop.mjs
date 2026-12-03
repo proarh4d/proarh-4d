@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readFile, readdir, stat, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -88,9 +88,21 @@ async function loadCatalog(snapshot) {
   }
 }
 
+const directProducts = JSON.parse(await readFile(join(source, 'scripts/direct-products.json'), 'utf8'))
+if (!Array.isArray(directProducts)) throw new Error('Expected an array of direct-download products')
+for (const product of directProducts) {
+  if (product.pret !== 0 || !/^\/assets\/downloads\/[a-z0-9-]+\.zip$/.test(product.download_url) ||
+      !/^\/assets\/products\/[a-z0-9-]+\.jpg$/.test(product.imagine_url)) {
+    throw new Error('Invalid direct-download product: ' + product.nume)
+  }
+  for (const asset of [product.imagine_url, product.download_url]) {
+    if (!(await stat(join(source, asset.slice(1)))).isFile()) throw new Error('Missing product asset: ' + asset)
+  }
+}
+
 const rows = await loadCatalog(process.argv[2])
 if (!Array.isArray(rows)) throw new Error('Expected a product array')
-const products = rows.map(product => {
+const products = [...rows, ...directProducts].map(product => {
   if (typeof product?.id !== 'string' || !uuid.test(product.id)) throw new Error('The catalog contains an invalid product ID')
   return { ...product, id: product.id.toLowerCase() }
 }).sort((a, b) => a.id.localeCompare(b.id))
@@ -118,7 +130,11 @@ for (const page of pages) {
   await writeFile(join(productDirectory, page.name), page.html)
 }
 
-await writeFile(join(output, 'assets/product-pages.js'), 'window.SHOP_PRODUCT_PAGES = ' + JSON.stringify([...ids]) + '\n')
+await writeFile(join(output, 'assets/product-pages.js'), [
+  'window.SHOP_PRODUCT_PAGES = ' + JSON.stringify([...ids]),
+  'window.SHOP_DIRECT_PRODUCTS = ' + JSON.stringify(directProducts),
+  '',
+].join('\n'))
 const urls = ['/', '/terms.html', '/privacy.html', ...pages.map(page => '/products/' + page.name)]
 const sitemap = [
   '<?xml version="1.0" encoding="UTF-8"?>',
