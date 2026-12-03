@@ -9,6 +9,7 @@
   var publishedProducts = new Set(window.SHOP_PRODUCT_PAGES || [])
   var directProducts = window.SHOP_DIRECT_PRODUCTS || []
   var productCovers = window.SHOP_PRODUCT_COVERS || {}
+  var productAliases = window.SHOP_PRODUCT_ALIASES || {}
   // Doar coloanele necesare afișării — niciodată linkul fișierului.
   var COLUMNS = 'id,nume,descriere,descriere_scurta,pret,pret_vechi,categorie,tags,imagine_url,imagini,featured,created_at'
 
@@ -35,7 +36,8 @@
   function loadProducts() {
     return api('activ=eq.true&select=' + COLUMNS + '&order=featured.desc,created_at.desc')
       .then(function (rows) {
-        return rows.concat(directProducts).map(withProductCover).sort(function (a, b) {
+        var catalogProducts = rows.filter(function (p) { return !productAliases[p.id] })
+        return catalogProducts.concat(directProducts).map(withProductCover).sort(function (a, b) {
           return Number(Boolean(b.featured)) - Number(Boolean(a.featured)) ||
             String(b.created_at || '').localeCompare(String(a.created_at || ''))
         })
@@ -368,8 +370,9 @@
     if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
       return showState(root, 'Product not found', 'The link may be incomplete.', true)
     }
-    if (!root.dataset.productId && publishedProducts.has(id)) {
-      location.replace(productUrl({ id: id }))
+    var canonicalId = productAliases[id] || id
+    if (canonicalId !== id || (!root.dataset.productId && publishedProducts.has(id))) {
+      location.replace(productUrl({ id: canonicalId }))
       return
     }
 

@@ -90,6 +90,7 @@ async function loadCatalog(snapshot) {
 
 const directProducts = JSON.parse(await readFile(join(source, 'scripts/direct-products.json'), 'utf8'))
 if (!Array.isArray(directProducts)) throw new Error('Expected an array of direct-download products')
+const productAliases = new Map()
 for (const product of directProducts) {
   if (product.pret !== 0 || !/^\/assets\/downloads\/[a-z0-9-]+\.zip$/.test(product.download_url) ||
       !/^\/assets\/products\/[a-z0-9-]+\.jpg$/.test(product.imagine_url)) {
@@ -98,6 +99,13 @@ for (const product of directProducts) {
   for (const asset of [product.imagine_url, product.download_url]) {
     if (!(await stat(join(source, asset.slice(1)))).isFile()) throw new Error('Missing product asset: ' + asset)
   }
+  const replacedId = product.replaces_catalog_product_id
+  if (replacedId === undefined) continue
+  if (typeof replacedId !== 'string' || !uuid.test(replacedId) || replacedId !== replacedId.toLowerCase() ||
+      productAliases.has(replacedId) || directProducts.some(candidate => String(candidate.id).toLowerCase() === replacedId)) {
+    throw new Error('Invalid shared catalog product to replace: ' + replacedId)
+  }
+  productAliases.set(replacedId, String(product.id).toLowerCase())
 }
 
 const productCovers = JSON.parse(await readFile(join(source, 'scripts/product-covers.json'), 'utf8'))
@@ -117,7 +125,7 @@ if (!Array.isArray(rows)) throw new Error('Expected a product array')
 const products = [...rows, ...directProducts].map(product => {
   if (typeof product?.id !== 'string' || !uuid.test(product.id)) throw new Error('The catalog contains an invalid product ID')
   return { ...product, id: product.id.toLowerCase() }
-}).sort((a, b) => a.id.localeCompare(b.id))
+}).filter(product => !productAliases.has(product.id)).sort((a, b) => a.id.localeCompare(b.id))
 const ids = new Set(products.map(product => product.id))
 if (ids.size !== products.length) throw new Error('The catalog contains duplicate product IDs')
 
@@ -126,6 +134,24 @@ const pages = products.map(product => ({
   name: product.id + '.html',
   html: productPage(template, product),
 }))
+const redirects = [...productAliases].map(([previousId, id]) => {
+  const path = '/products/' + id + '.html'
+  return {
+    name: previousId + '.html',
+    html: `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Product moved | Proarh.4d Shop</title>
+  <link rel="canonical" href="${origin + path}">
+  <meta name="robots" content="noindex,follow">
+  <meta http-equiv="refresh" content="0;url=${path}">
+</head>
+<body><a href="${path}">View product</a></body>
+</html>
+`,
+  }
+})
 const productDirectory = join(output, 'products')
 await mkdir(productDirectory, { recursive: true })
 await cp(join(source, 'assets'), join(output, 'assets'), { recursive: true })
@@ -134,11 +160,12 @@ for (const file of publicFiles) {
 }
 
 for (const name of await readdir(productDirectory)) {
-  if (name.endsWith('.html') && uuid.test(name.slice(0, -5)) && !ids.has(name.slice(0, -5))) {
+  if (name.endsWith('.html') && uuid.test(name.slice(0, -5)) &&
+      !ids.has(name.slice(0, -5)) && !productAliases.has(name.slice(0, -5))) {
     await unlink(join(productDirectory, name))
   }
 }
-for (const page of pages) {
+for (const page of [...pages, ...redirects]) {
   await writeFile(join(productDirectory, page.name), page.html)
 }
 
@@ -146,6 +173,7 @@ await writeFile(join(output, 'assets/product-pages.js'), [
   'window.SHOP_PRODUCT_PAGES = ' + JSON.stringify([...ids]),
   'window.SHOP_DIRECT_PRODUCTS = ' + JSON.stringify(directProducts),
   'window.SHOP_PRODUCT_COVERS = ' + JSON.stringify(productCovers),
+  'window.SHOP_PRODUCT_ALIASES = ' + JSON.stringify(Object.fromEntries(productAliases)),
   '',
 ].join('\n'))
 const urls = ['/', '/terms.html', '/privacy.html', ...pages.map(page => '/products/' + page.name)]
