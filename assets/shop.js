@@ -128,8 +128,18 @@
     'a32138d6-4799-4ced-a9ca-9a77f01975b2': [38, 43, 5.6],
   }
 
+  // These crops were composed against the original Revit overview images.
+  var overviewFiles = {
+    '135deace-2d0c-4b92-86f0-fe65919b78e8': '1796289236497_VP_Robinia_Ansambluri_Pirati.png',
+    '8a4c0f8d-1f17-486b-9621-66c644c42473': '1796289267161_VP_Robinia_Leagane_Cadru_A.png',
+    '2b36a0ab-74fb-4def-a90a-3ef30dc2685d': '1796287992225_VP_Robinia_Ansambluri_Catarare_Mari.png',
+    'a32138d6-4799-4ced-a9ca-9a77f01975b2': '1796287966806_VP_Robinia_Banci.png',
+  }
+
   function coverFrame(p, className) {
-    var src = cover(p)
+    var src = overviewFiles[p.id]
+      ? CFG.supabaseUrl + '/storage/v1/object/public/products/products/' + overviewFiles[p.id]
+      : cover(p)
     var frame = el('div', { class: className })
     if (!src) {
       frame.appendChild(el('span', { text: 'No image available' }))
