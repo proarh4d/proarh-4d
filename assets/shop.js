@@ -76,6 +76,8 @@
 
   function images(p) { return (p.imagini && p.imagini.length ? p.imagini : [p.imagine_url]).filter(Boolean) }
 
+  function cover(p) { return p.imagine_url || images(p)[0] }
+
   function normalize(text) {
     return (text || '')
       .toLowerCase()
@@ -119,13 +121,7 @@
   }
 
   function editorialCard(p) {
-    var photos = Array.from(new Set([p.imagine_url].concat(images(p)).filter(Boolean)))
-    var main = photos[0]
-    var details = main ? [photos[1], photos[2]].map(function (src, index) {
-      return el('span', { class: 'label-detail' + (src ? '' : ' label-crop-' + (index + 1)) }, [
-        el('img', { src: shopImage(src || main, 384), alt: '', loading: 'lazy' }),
-      ])
-    }) : []
+    var main = cover(p)
     var summary = [p.descriere_scurta, p.descriere].map(function (text) {
       return String(text || '').replace(/\s+/g, ' ').trim()
     }).find(Boolean)
@@ -146,15 +142,10 @@
         ]),
         el('h3', { text: shortName(p) }),
       ]),
-      el('div', { class: 'label-collage' }, [
-        el('div', { class: 'label-photo' }, [
-          main ? el('img', { src: shopImage(main, 640), alt: '', loading: 'lazy' }) : el('span', { text: 'No image available' }),
-        ]),
-        el('div', { class: 'label-sidebar' }, [
-          summary ? el('p', { class: 'label-description', id: descriptionId, text: summary }) : null,
-          details.length ? el('div', { class: 'label-details', 'aria-hidden': 'true' }, details) : null,
-        ]),
+      el('div', { class: 'label-photo' }, [
+        main ? el('img', { src: shopImage(main, 640), srcset: shopImage(main, 640) + ' 640w, ' + shopImage(main, 1080) + ' 1080w', sizes: '(max-width: 790px) 94vw, 46vw', alt: '', loading: 'lazy' }) : el('span', { text: 'No image available' }),
       ]),
+      summary ? el('div', { class: 'label-sidebar' }, [el('p', { class: 'label-description', id: descriptionId, text: summary })]) : null,
       el('div', { class: 'label-footer' }, [
         el('div', { class: 'label-pricing' }, [
           priceNode(p),
@@ -318,39 +309,14 @@
   }
 
   function gallery(p) {
-    var list = images(p)
-    var stage = el('div', { class: 'stage' })
-    if (!list.length) { stage.textContent = 'No image available'; return el('div', { class: 'gallery' }, [stage]) }
-    var main = el('img', { src: shopImage(list[0], 1200), alt: p.nume })
-    var count = el('span', { class: 'count' })
-    var strip = el('div', { class: 'strip' })
-    var at = 0
-    function go(i) {
-      at = (i + list.length) % list.length
-      main.src = shopImage(list[at], 1200)
-      count.textContent = (at + 1) + ' / ' + list.length
-      Array.prototype.forEach.call(strip.children, function (x, j) { x.setAttribute('aria-current', String(j === at)) })
-    }
-    stage.appendChild(main)
-    if (list.length > 1) {
-      var prev = el('button', { class: 'nav prev', type: 'button', 'aria-label': 'Previous image', text: '‹' })
-      var next = el('button', { class: 'nav next', type: 'button', 'aria-label': 'Next image', text: '›' })
-      prev.addEventListener('click', function () { go(at - 1) })
-      next.addEventListener('click', function () { go(at + 1) })
-      stage.appendChild(prev); stage.appendChild(next); stage.appendChild(count)
-      list.forEach(function (src, i) {
-        var b = el('button', { class: 'duo', type: 'button', 'aria-label': 'Image ' + (i + 1) }, [el('img', { src: shopImage(src, 128), alt: '', loading: 'lazy' })])
-        b.addEventListener('click', function () { go(i) })
-        strip.appendChild(b)
-      })
-      document.addEventListener('keydown', function (e) {
-        if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return
-        if (e.key === 'ArrowLeft') go(at - 1)
-        if (e.key === 'ArrowRight') go(at + 1)
-      })
-      go(0)
-    }
-    return el('div', { class: 'gallery' }, [stage, list.length > 1 ? strip : null])
+    var src = cover(p)
+    var stage = el('div', { class: 'stage' }, [
+      src ? el('img', { src: shopImage(src, 1200), alt: p.nume }) : document.createTextNode('No image available'),
+    ])
+    return el('div', { class: 'gallery' }, [
+      stage,
+      images(p).length > 1 ? el('a', { class: 'back', href: buyUrl(p), text: 'View all photos on proarh4d.ro →' }) : null,
+    ])
   }
 
   // „Ce primești”: doar ce se poate citi din datele produsului, plus livrarea și licența din Termeni.
