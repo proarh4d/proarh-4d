@@ -377,7 +377,7 @@
           others.sort(function (a, b) { return (category(b) === category(p)) - (category(a) === category(p)) })
           var grid = document.getElementById('related-grid')
           if (!grid || !others.length) return
-          grid.replaceChildren.apply(grid, others.slice(0, 3).map(card))
+          grid.replaceChildren.apply(grid, others.slice(0, 3).map(editorialCard))
           document.getElementById('related').hidden = false
         }).catch(function () {})
       })
