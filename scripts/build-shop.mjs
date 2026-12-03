@@ -20,7 +20,7 @@ function summary(value) {
 }
 
 function productImage(product) {
-  const candidates = [product.imagine_url, ...(Array.isArray(product.imagini) ? product.imagini : [])]
+  const candidates = [productCovers[product.id], product.imagine_url, ...(Array.isArray(product.imagini) ? product.imagini : [])]
   for (const candidate of candidates.filter(Boolean)) {
     try {
       const url = new URL(candidate, origin)
@@ -100,6 +100,18 @@ for (const product of directProducts) {
   }
 }
 
+const productCovers = JSON.parse(await readFile(join(source, 'scripts/product-covers.json'), 'utf8'))
+if (!productCovers || typeof productCovers !== 'object' || Array.isArray(productCovers)) {
+  throw new Error('Expected product covers keyed by product ID')
+}
+for (const [id, image] of Object.entries(productCovers)) {
+  if (!uuid.test(id) || id !== id.toLowerCase() || typeof image !== 'string' ||
+      !/^\/assets\/products\/[a-z0-9-]+\.jpg$/.test(image)) {
+    throw new Error('Invalid product cover: ' + id)
+  }
+  if (!(await stat(join(source, image.slice(1)))).isFile()) throw new Error('Missing product cover: ' + image)
+}
+
 const rows = await loadCatalog(process.argv[2])
 if (!Array.isArray(rows)) throw new Error('Expected a product array')
 const products = [...rows, ...directProducts].map(product => {
@@ -133,6 +145,7 @@ for (const page of pages) {
 await writeFile(join(output, 'assets/product-pages.js'), [
   'window.SHOP_PRODUCT_PAGES = ' + JSON.stringify([...ids]),
   'window.SHOP_DIRECT_PRODUCTS = ' + JSON.stringify(directProducts),
+  'window.SHOP_PRODUCT_COVERS = ' + JSON.stringify(productCovers),
   '',
 ].join('\n'))
 const urls = ['/', '/terms.html', '/privacy.html', ...pages.map(page => '/products/' + page.name)]

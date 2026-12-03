@@ -8,6 +8,7 @@
   var CFG = window.SHOP_CONFIG
   var publishedProducts = new Set(window.SHOP_PRODUCT_PAGES || [])
   var directProducts = window.SHOP_DIRECT_PRODUCTS || []
+  var productCovers = window.SHOP_PRODUCT_COVERS || {}
   // Doar coloanele necesare afișării — niciodată linkul fișierului.
   var COLUMNS = 'id,nume,descriere,descriere_scurta,pret,pret_vechi,categorie,tags,imagine_url,imagini,featured,created_at'
 
@@ -34,11 +35,16 @@
   function loadProducts() {
     return api('activ=eq.true&select=' + COLUMNS + '&order=featured.desc,created_at.desc')
       .then(function (rows) {
-        return rows.concat(directProducts).sort(function (a, b) {
+        return rows.concat(directProducts).map(withProductCover).sort(function (a, b) {
           return Number(Boolean(b.featured)) - Number(Boolean(a.featured)) ||
             String(b.created_at || '').localeCompare(String(a.created_at || ''))
         })
       })
+  }
+
+  function withProductCover(p) {
+    var image = productCovers[p.id]
+    return image ? Object.assign({}, p, { imagine_url: image }) : p
   }
 
   function isFree(p) { return !(Number(p.pret) > 0) }
@@ -373,6 +379,7 @@
         .then(function (rows) { return rows[0] })
     product.then(function (p) {
         if (!p) return showState(root, 'Product not found', 'It may have been removed from the catalog.', true)
+        p = withProductCover(p)
         document.title = shortName(p) + ' | Proarh.4d Shop'
 
         var free = isFree(p)
