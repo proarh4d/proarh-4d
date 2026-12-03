@@ -58,28 +58,19 @@
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.label-collage {
-  display: grid;
-  grid-template-columns: minmax(0, 1.58fr) minmax(0, 1fr);
-  grid-template-areas: "hero sidebar";
-  min-height: clamp(184px, 19.5vw, 280px);
-}
-.label-photo, .label-detail {
+.label-photo {
   position: relative;
   display: grid;
   place-items: center;
-  overflow: hidden;
-  background: #e6e6e6;
+  aspect-ratio: 2 / 1;
+  background: #fff;
 }
-.label-photo { grid-area: hero; min-height: 150px; }
-.label-photo img, .label-detail img {
+.label-photo img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: grayscale(1) contrast(1.12);
-  mix-blend-mode: multiply;
 }
 .label-photo span { padding: 8px; text-align: center; }
 .label-sidebar {
@@ -93,7 +84,7 @@
   color: var(--label-paper);
 }
 .label-description {
-  margin: 0 0 11px;
+  margin: 0;
   font: 500 clamp(0.775rem, 1.06vw, 0.94rem)/1.35 var(--label-copy-font);
   overflow-wrap: anywhere;
 }
@@ -102,10 +93,6 @@
   margin: 0.02em 0.08em 0 0;
   font: 400 2.4em/0.85 Impact, 'Arial Narrow', sans-serif;
 }
-.label-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
-.label-detail { aspect-ratio: 1.25; }
-.label-crop-1 img { transform: scale(1.72); transform-origin: 32% 42%; }
-.label-crop-2 img { transform: scale(1.96); transform-origin: 65% 58%; }
 .label-footer {
   display: flex;
   align-items: center;
@@ -133,20 +120,15 @@
   color: var(--label-paper);
 }
 .editorial-label:nth-child(even) :is(.label-meta, .label-deal, .label-link) { color: inherit; }
-.editorial-label:nth-child(even) .label-collage {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.58fr);
-  grid-template-areas: "sidebar hero";
-}
+
 .editorial-label:nth-child(even) .label-sidebar { background: var(--label-paper); color: var(--label-ink); }
 
 @media (max-width: 790px) {
   .editorial-grid { grid-template-columns: minmax(0, 1fr); }
   .label-heading { min-height: 0; }
   .editorial-label .label-heading h3 { font-size: clamp(27px, 6vw, 44px); }
-  .label-collage { min-height: clamp(178px, 38vw, 260px); }
 }
 @media (max-width: 480px) {
-  .label-collage, .editorial-label:nth-child(even) .label-collage { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .label-meta { letter-spacing: 0.07em; }
 }
 
