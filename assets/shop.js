@@ -68,6 +68,12 @@
     var m = /revit\s+(20\d\d)/i.exec([p.nume, p.descriere_scurta, p.descriere].join(' '))
     return m ? m[1] : ''
   }
+  // Both storefronts use the same cached image sizes for public catalog photos.
+  function shopImage(src, width) {
+    if (typeof src !== 'string' || !src.startsWith(CFG.supabaseUrl + '/storage/v1/object/public/')) return src
+    return 'https://www.proarh4d.ro/_next/image?url=' + encodeURIComponent(src) + '&w=' + width + '&q=75'
+  }
+
   function images(p) { return (p.imagini && p.imagini.length ? p.imagini : [p.imagine_url]).filter(Boolean) }
 
   function normalize(text) {
@@ -98,7 +104,7 @@
   // Card de catalog: imagine mare, categorie, titlu, preț.
   function card(p) {
     var thumb = el('div', { class: 'thumb duo' })
-    if (p.imagine_url) thumb.appendChild(el('img', { src: p.imagine_url, alt: '', loading: 'lazy' }))
+    if (p.imagine_url) thumb.appendChild(el('img', { src: shopImage(p.imagine_url, 384), alt: '', loading: 'lazy' }))
     else { thumb.className = 'thumb'; thumb.textContent = 'No image available' }
     var off = discount(p)
     return el('a', { class: 'card', href: productUrl(p), 'aria-label': p.nume }, [
@@ -117,7 +123,7 @@
     var main = photos[0]
     var details = main ? [photos[1], photos[2]].map(function (src, index) {
       return el('span', { class: 'label-detail' + (src ? '' : ' label-crop-' + (index + 1)) }, [
-        el('img', { src: src || main, alt: '', loading: 'lazy' }),
+        el('img', { src: shopImage(src || main, 384), alt: '', loading: 'lazy' }),
       ])
     }) : []
     var summary = [p.descriere_scurta, p.descriere].map(function (text) {
@@ -142,7 +148,7 @@
       ]),
       el('div', { class: 'label-collage' }, [
         el('div', { class: 'label-photo' }, [
-          main ? el('img', { src: main, alt: '', loading: 'lazy' }) : el('span', { text: 'No image available' }),
+          main ? el('img', { src: shopImage(main, 640), alt: '', loading: 'lazy' }) : el('span', { text: 'No image available' }),
         ]),
         el('div', { class: 'label-sidebar' }, [
           summary ? el('p', { class: 'label-description', id: descriptionId, text: summary }) : null,
@@ -246,7 +252,7 @@
         type.textContent = 'Featured model' + (version ? ' / Revit ' + version : '')
         name.textContent = shortName(product)
         link.href = productUrl(product)
-        image.src = product.imagine_url
+        image.src = shopImage(product.imagine_url, 384)
         count.textContent = (current + 1) + ' / ' + picks.length
       }
 
@@ -266,7 +272,7 @@
       var box = document.getElementById('free-imgs')
       box.replaceChildren.apply(box, free.filter(function (p) { return p.imagine_url }).slice(0, 3).map(function (p) {
         return el('a', { class: 'free-model', href: productUrl(p), 'aria-label': p.nume }, [
-          el('span', { class: 'free-model-photo' }, [el('img', { src: p.imagine_url, alt: '', loading: 'lazy' })]),
+          el('span', { class: 'free-model-photo' }, [el('img', { src: shopImage(p.imagine_url, 384), alt: '', loading: 'lazy' })]),
           el('span', { class: 'free-model-name', text: shortName(p) }),
         ])
       }))
@@ -315,13 +321,13 @@
     var list = images(p)
     var stage = el('div', { class: 'stage' })
     if (!list.length) { stage.textContent = 'No image available'; return el('div', { class: 'gallery' }, [stage]) }
-    var main = el('img', { src: list[0], alt: p.nume })
+    var main = el('img', { src: shopImage(list[0], 1200), alt: p.nume })
     var count = el('span', { class: 'count' })
     var strip = el('div', { class: 'strip' })
     var at = 0
     function go(i) {
       at = (i + list.length) % list.length
-      main.src = list[at]
+      main.src = shopImage(list[at], 1200)
       count.textContent = (at + 1) + ' / ' + list.length
       Array.prototype.forEach.call(strip.children, function (x, j) { x.setAttribute('aria-current', String(j === at)) })
     }
@@ -333,7 +339,7 @@
       next.addEventListener('click', function () { go(at + 1) })
       stage.appendChild(prev); stage.appendChild(next); stage.appendChild(count)
       list.forEach(function (src, i) {
-        var b = el('button', { class: 'duo', type: 'button', 'aria-label': 'Image ' + (i + 1) }, [el('img', { src: src, alt: '', loading: 'lazy' })])
+        var b = el('button', { class: 'duo', type: 'button', 'aria-label': 'Image ' + (i + 1) }, [el('img', { src: shopImage(src, 128), alt: '', loading: 'lazy' })])
         b.addEventListener('click', function () { go(i) })
         strip.appendChild(b)
       })
