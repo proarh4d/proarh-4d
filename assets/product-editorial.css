@@ -1,0 +1,32 @@
+/* Product detail uses the catalog's editorial palette and typography. */
+.product-editorial .info h1 {
+  font: 400 clamp(2.1rem, 4vw, 4rem)/1.02 var(--label-heading-font);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.product-editorial .info .lead { font-family: var(--label-copy-font); }
+.product-editorial .buy, .product-editorial .panel {
+  background: var(--label-paper);
+  color: var(--label-ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+.product-editorial .buy { border-top: 3px solid var(--label-red); }
+.product-editorial .buy .btn {
+  background: var(--label-red);
+  color: var(--label-paper);
+  border-radius: 0;
+}
+.product-editorial .buy .btn:hover { background: var(--label-red-dark); }
+.product-editorial .stage, .product-editorial .strip button {
+  background: #fff;
+  border-radius: 0;
+}
+.product-editorial .stage img, .product-editorial .strip img { filter: none; mix-blend-mode: normal; }
+.product-editorial .tags span { border-radius: 0; }
+@media (max-width: 640px) {
+  .product-editorial .product { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .product-editorial .gallery { position: static; }
+  .product-editorial .panel dl div { grid-template-columns: minmax(6rem, 36%) minmax(0, 1fr); }
+  .product-editorial .panel dd { overflow-wrap: anywhere; }
+}
