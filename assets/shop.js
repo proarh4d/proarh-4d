@@ -120,8 +120,45 @@
     ])
   }
 
+  // Focus on one piece of equipment in each multi-model Revit overview.
+  var coverCrops = {
+    '135deace-2d0c-4b92-86f0-fe65919b78e8': [52, 45, 4.7],
+    '8a4c0f8d-1f17-486b-9621-66c644c42473': [18, 43, 4.3],
+    '2b36a0ab-74fb-4def-a90a-3ef30dc2685d': [61, 64, 3.2],
+    'a32138d6-4799-4ced-a9ca-9a77f01975b2': [38, 43, 5.6],
+  }
+
+  function coverFrame(p, className) {
+    var src = cover(p)
+    var frame = el('div', { class: className })
+    if (!src) {
+      frame.appendChild(el('span', { text: 'No image available' }))
+      return frame
+    }
+    var cardView = className === 'label-photo'
+    var crop = coverCrops[p.id]
+    var attrs = { src: shopImage(src, crop ? 1920 : cardView ? 640 : 1200), alt: cardView ? '' : p.nume }
+    if (cardView) attrs.loading = 'lazy'
+    if (cardView && !crop) {
+      attrs.srcset = shopImage(src, 640) + ' 640w, ' + shopImage(src, 1080) + ' 1080w'
+      attrs.sizes = '(max-width: 790px) 94vw, 46vw'
+    }
+    var photo = el('img', attrs)
+    if (crop) {
+      var x = crop[0], y = crop[1], zoom = crop[2]
+      frame.style.overflow = 'hidden'
+      Object.assign(photo.style, {
+        position: 'absolute', maxWidth: 'none', maxHeight: 'none',
+        width: zoom * 100 + '%', height: zoom * 100 + '%',
+        left: (50 - x * zoom) + '%', top: (50 - y * zoom) + '%',
+        objectFit: 'cover', objectPosition: x + '% ' + y + '%',
+      })
+    }
+    frame.appendChild(photo)
+    return frame
+  }
+
   function editorialCard(p) {
-    var main = cover(p)
     var summary = [p.descriere_scurta, p.descriere].map(function (text) {
       return String(text || '').replace(/\s+/g, ' ').trim()
     }).find(Boolean)
@@ -142,9 +179,7 @@
         ]),
         el('h3', { text: shortName(p) }),
       ]),
-      el('div', { class: 'label-photo' }, [
-        main ? el('img', { src: shopImage(main, 640), srcset: shopImage(main, 640) + ' 640w, ' + shopImage(main, 1080) + ' 1080w', sizes: '(max-width: 790px) 94vw, 46vw', alt: '', loading: 'lazy' }) : el('span', { text: 'No image available' }),
-      ]),
+      coverFrame(p, 'label-photo'),
       summary ? el('div', { class: 'label-sidebar' }, [el('p', { class: 'label-description', id: descriptionId, text: summary })]) : null,
       el('div', { class: 'label-footer' }, [
         el('div', { class: 'label-pricing' }, [
@@ -309,10 +344,7 @@
   }
 
   function gallery(p) {
-    var src = cover(p)
-    var stage = el('div', { class: 'stage' }, [
-      src ? el('img', { src: shopImage(src, 1200), alt: p.nume }) : document.createTextNode('No image available'),
-    ])
+    var stage = coverFrame(p, 'stage')
     return el('div', { class: 'gallery' }, [
       stage,
       images(p).length > 1 ? el('a', { class: 'back', href: buyUrl(p), text: 'View all photos on proarh4d.ro →' }) : null,
