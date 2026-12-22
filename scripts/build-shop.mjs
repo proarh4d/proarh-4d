@@ -8,7 +8,7 @@ const origin = 'https://proarh4d.com'
 const shopName = 'Proarh.4d Shop'
 const defaultImage = '/assets/proarh4d.ro-512x512.png'
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
-const publicFiles = ['.nojekyll', 'CNAME', 'index.html', 'product.html', '404.html', 'terms.html', 'privacy.html', 'privacy-robotic-lawn-mower.html', 'robots.txt']
+const publicFiles = ['.nojekyll', 'CNAME', 'index.html', 'product.html', '404.html', 'terms.html', 'privacy.html', 'privacy-robotic-lawn-mower.html', 'privacy-sarpanta.html', 'robots.txt']
 
 function escapeMarkup(value) {
   const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
