@@ -22,7 +22,12 @@
 }
 .editorial-label {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "title   photo"
+    "actions photo"
+    "sidebar sidebar";
+  grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+  grid-template-rows: 1fr auto auto;
   color: var(--label-ink);
   background: var(--label-paper);
   text-decoration: none;
@@ -32,9 +37,12 @@
   outline-offset: 4px;
 }
 .label-heading {
+  grid-area: title;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  min-height: 120px;
+  min-width: 0;
+  min-height: 0;
   padding: clamp(10px, 1.35vw, 17px);
 }
 .label-meta {
@@ -52,17 +60,21 @@
 .editorial-label .label-heading h3 {
   margin: 0;
   color: inherit;
-  font: 400 clamp(29px, 3.2vw, 48px)/0.99 var(--label-heading-font);
+  font: 400 clamp(26px, 2.45vw, 36px)/0.99 var(--label-heading-font);
   letter-spacing: 0.01em;
   text-transform: uppercase;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 .label-photo {
+  grid-area: photo;
+  align-self: stretch;
   position: relative;
   display: grid;
   place-items: center;
-  aspect-ratio: 2 / 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 164px;
   background: #fff;
 }
 .label-photo img {
@@ -78,7 +90,7 @@
   grid-area: sidebar;
   display: flex;
   flex-direction: column;
-  justify-content: end;
+  justify-content: start;
   min-width: 0;
   padding: clamp(8px, 1.25vw, 16px);
   background: var(--label-red);
@@ -95,7 +107,10 @@
   font: 400 2.4em/0.85 Impact, 'Arial Narrow', sans-serif;
 }
 .label-footer {
+  grid-area: actions;
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
   align-items: center;
   justify-content: space-between;
   gap: 6px 12px;
@@ -104,7 +119,7 @@
   color: var(--label-ink);
 }
 .label-pricing { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
-.label-pricing .price { color: inherit; font-size: 15px; }
+.label-pricing .price { color: inherit; font-size: 15px; white-space: normal; }
 .label-pricing .price s { color: inherit; opacity: 0.82; }
 .label-deal, .label-link {
   color: var(--label-red-dark);
@@ -113,7 +128,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.label-link { flex: 0 0 auto; }
+.label-link { flex: 0 1 auto; }
 .editorial-label:hover .label-link { text-decoration: underline; text-underline-offset: 4px; }
 
 .editorial-label:nth-child(even) .label-heading, .editorial-label:nth-child(even) .label-footer {
@@ -124,10 +139,18 @@
 
 .editorial-label:nth-child(even) .label-sidebar { background: var(--label-paper); color: var(--label-ink); }
 
-@media (max-width: 790px) {
+@media (max-width: 960px) {
   .editorial-grid { grid-template-columns: minmax(0, 1fr); }
-  .label-heading { min-height: 0; }
-  .editorial-label .label-heading h3 { font-size: clamp(27px, 6vw, 44px); }
+}
+@media (max-width: 520px) {
+  .editorial-label {
+    grid-template-areas: "title" "photo" "sidebar" "actions";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+  }
+  .label-photo { aspect-ratio: 4 / 3; min-height: 0; }
+  .editorial-label .label-heading h3 { font-size: clamp(26px, 7vw, 34px); }
+  .label-sidebar, .label-heading, .label-footer { padding: 12px; }
 }
 @media (max-width: 480px) {
   .label-meta { letter-spacing: 0.07em; }
